@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de ROI Solar</title>
+    
+    <!-- Importar Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Configuración de la fuente Inter (fuente sans-serif por defecto de Tailwind) -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                },
+            }
+        }
+    </script>
+    
+    <style>
+        /* Estilo para un placeholder más suave */
+        ::placeholder {
+            color: #9ca3af;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans flex items-center justify-center min-h-screen p-4">
+
+    <!-- Contenedor Principal (Card) -->
+    <div class="w-full max-w-lg bg-white p-8 rounded-lg shadow-xl transition-all duration-300">
+        
+        <!-- Título Principal -->
+        <h1 class="text-2xl md:text-3xl font-bold text-center text-gray-800 mb-6">
+            Calculadora de Retorno Total: Solar Unlimited
+        </h1>
+
+        <!-- Formulario de Entradas -->
+        <form id="roi-form" class="space-y-5">
+            
+            <!-- Campo 1: Inversión Inicial -->
+            <div>
+                <label for="inversion" class="block text-sm font-medium text-gray-700 mb-1">Inversión Inicial Neta ($)</label>
+                <input type="number" id="inversion" placeholder="Ej. 10000" step="100"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+            </div>
+
+            <!-- Campo 2: Producción Anual -->
+            <div>
+                <label for="produccion" class="block text-sm font-medium text-gray-700 mb-1">Producción Anual Estimada (kWh)</label>
+                <input type="number" id="produccion" placeholder="Ej. 5000" step="100"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+            </div>
+
+            <!-- Campo 3: Tarifa Eléctrica -->
+            <div>
+                <label for="tarifa" class="block text-sm font-medium text-gray-700 mb-1">Tarifa Eléctrica Actual ($/kWh)</label>
+                <input type="number" id="tarifa" placeholder="Ej. 0.15" step="0.01"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+            </div>
+
+            <!-- Botón de Cálculo -->
+            <div>
+                <button type="submit"
+                        class="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition duration-200 ease-in-out shadow-md">
+                    Calcular ROI
+                </button>
+            </div>
+        </form>
+        
+        <!-- Mensaje de Error (oculto por defecto) -->
+        <div id="error-message" class="text-red-600 text-center font-medium mt-4 hidden"></div>
+
+        <!-- Sección de Resultados (oculta por defecto) -->
+        <div id="results-container" class="mt-8 pt-6 border-t border-gray-200 hidden">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4 text-center">
+                Resultados de la Inversión
+            </h2>
+            
+            <!-- Contenedor para la animación de opacidad -->
+            <div id="results-output" class="space-y-3 opacity-0 transition-opacity duration-700">
+                
+                <!-- Resultado: Ahorro Anual -->
+                <div class="flex justify-between items-center bg-gray-50 p-4 rounded-md shadow-sm">
+                    <span class="text-gray-600">Ahorro Anual:</span>
+                    <span id="ahorro-anual" class="text-lg font-bold text-green-600"></span>
+                </div>
+                
+                <!-- Resultado: Tiempo de Retorno -->
+                <div class="flex justify-between items-center bg-gray-50 p-4 rounded-md shadow-sm">
+                    <span class="text-gray-600">Tiempo de Retorno (Payback):</span>
+                    <span id="payback" class="text-lg font-bold text-gray-900"></span>
+                </div>
+                
+                <!-- Resultado: Ahorro Total (25 años) -->
+                <div class="flex justify-between items-center bg-gray-50 p-4 rounded-md shadow-sm">
+                    <span class="text-gray-600">Ahorro Total (a 25 años):</span>
+                    <span id="ahorro-total" class="text-lg font-bold text-green-700"></span>
+                </div>
+                
+                <!-- Resultado: ROI Total (25 años) -->
+                <div class="flex justify-between items-center bg-gray-50 p-4 rounded-md shadow-sm">
+                    <span class="text-gray-600">ROI Total (a 25 años):</span>
+                    <span id="roi-total" class="text-lg font-bold text-blue-700"></span>
+                </div>
+            </div>
+        </div>
+
+    </div> <!-- Fin del Contenedor Principal -->
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- Seleccionar Elementos del DOM ---
+            const roiForm = document.getElementById('roi-form');
+            const inversionInput = document.getElementById('inversion');
+            const produccionInput = document.getElementById('produccion');
+            const tarifaInput = document.getElementById('tarifa');
+
+            const resultsContainer = document.getElementById('results-container');
+            const resultsOutput = document.getElementById('results-output');
+            const errorMessage = document.getElementById('error-message');
+
+            // Campos de resultados
+            const ahorroAnualEl = document.getElementById('ahorro-anual');
+            const paybackEl = document.getElementById('payback');
+            const ahorroTotalEl = document.getElementById('ahorro-total');
+            const roiTotalEl = document.getElementById('roi-total');
+
+            // --- Lógica de la Calculadora ---
+            roiForm.addEventListener('submit', (e) => {
+                e.preventDefault(); // Prevenir el envío del formulario
+
+                // Ocultar resultados y errores anteriores
+                resultsContainer.classList.add('hidden');
+                resultsOutput.classList.add('opacity-0');
+                errorMessage.classList.add('hidden');
+                errorMessage.textContent = '';
+
+                // 1. Obtener y validar valores de entrada
+                const inversion = parseFloat(inversionInput.value);
+                const produccion = parseFloat(produccionInput.value);
+                const tarifa = parseFloat(tarifaInput.value);
+
+                if (isNaN(inversion) || isNaN(produccion) || isNaN(tarifa) || inversion <= 0 || produccion <= 0 || tarifa <= 0) {
+                    showError('Por favor, ingrese valores numéricos positivos en todos los campos.');
+                    return;
+                }
+
+                // 2. Realizar Cálculos
+                const ahorroAnual = produccion * tarifa;
+                const tiempoRetorno = inversion / ahorroAnual;
+                const ahorroTotal25 = ahorroAnual * 25;
+                const roiTotal = ((ahorroTotal25 - inversion) / inversion) * 100;
+
+                // 3. Validar resultados de cálculos (evitar Infinity)
+                if (!isFinite(tiempoRetorno) || !isFinite(roiTotal)) {
+                    showError('Error en el cálculo. Verifique que los valores no sean cero.');
+                    return;
+                }
+
+                // 4. Formatear y Mostrar Resultados
+                ahorroAnualEl.textContent = formatCurrency(ahorroAnual);
+                paybackEl.textContent = formatYears(tiempoRetorno);
+                ahorroTotalEl.textContent = formatCurrency(ahorroTotal25);
+                roiTotalEl.textContent = formatPercent(roiTotal);
+
+                // 5. Mostrar el contenedor de resultados con animación
+                resultsContainer.classList.remove('hidden');
+                // Pequeño retraso para permitir que 'hidden' se quite antes de iniciar la transición de opacidad
+                setTimeout(() => {
+                    resultsOutput.classList.remove('opacity-0');
+                }, 10);
+            });
+
+            // --- Funciones Auxiliares ---
+
+            // Muestra un mensaje de error
+            function showError(message) {
+                errorMessage.textContent = message;
+                errorMessage.classList.remove('hidden');
+            }
+
+            // Formatea un número como moneda (USD)
+            function formatCurrency(value) {
+                return value.toLocaleString('es-ES', { 
+                    style: 'currency', 
+                    currency: 'USD', 
+                    minimumFractionDigits: 2, 
+                    maximumFractionDigits: 2 
+                });
+            }
+
+            // Formatea un número como años
+            function formatYears(value) {
+                return `${value.toFixed(2)} años`;
+            }
+
+            // Formatea un número como porcentaje
+            function formatPercent(value) {
+                return `${value.toFixed(2)} %`;
+            }
+        });
+    </script>
+
+</body>
+</html>
+
